@@ -159,14 +159,29 @@ class DataProcessor:
 
     def _read_csv_with_fallback(self, file: Any) -> pd.DataFrame:
         """Read CSV files using common encodings and separator inference."""
-        encodings = ["utf-8", "utf-8-sig", "latin-1"]
+        encodings = ["utf-8-sig", "utf-8", "latin-1"]
         last_error: Exception | None = None
 
         for encoding in encodings:
             try:
                 if hasattr(file, "seek"):
                     file.seek(0)
-                return pd.read_csv(file, encoding=encoding, sep=None, engine="python")
+
+                df = pd.read_csv(
+                    file,
+                    encoding=encoding,
+                    sep=None,
+                    engine="python"
+                )
+
+                df.columns = (
+                    df.columns.astype(str)
+                    .str.replace("\ufeff", "", regex=False)
+                    .str.strip()
+                )
+
+                return df
+
             except Exception as exc:
                 last_error = exc
 
